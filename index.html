@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>STLAF - MASTER AMENDMENT ENGINE</title>
+    <link href="https://fonts.googleapis.com/css2?family=Source+Serif+Pro:wght@400;600;700&family=Montserrat:wght@300;400;600&display=swap" rel="stylesheet">
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.min.js"></script>
+
+    <style>
+        :root { --bg: #0f1215; --sidebar: #161b22; --gold: #c9a651; --white: #ffffff; --border: #30363d; --card: #1c2128; --accent: #238636; }
+        body { font-family: 'Montserrat', sans-serif; margin: 0; background-color: var(--bg); color: var(--white); height: 100vh; display: flex; overflow: hidden; }
+        
+        /* Sidebar Navigation */
+        nav { width: 260px; background: var(--sidebar); border-right: 1px solid var(--gold); padding: 30px; display: flex; flex-direction: column; flex-shrink: 0; }
+        nav h1 { color: var(--gold); text-align: center; font-family: 'Source Serif Pro'; letter-spacing: 4px; margin-bottom: 40px; border-bottom: 2px solid var(--gold); padding-bottom: 15px; font-size: 1.2rem; }
+        nav button { background: transparent; color: #8b949e; border: 1px solid transparent; padding: 14px; text-align: left; cursor: pointer; border-radius: 6px; transition: 0.3s; margin-bottom: 8px; font-weight: 600; font-size: 0.8rem; }
+        nav button.active { background: var(--gold); color: #000; font-weight: 800; }
+
+        /* Workspace */
+        .main-view { flex-grow: 1; overflow-y: auto; padding: 40px 60px; }
+        .page-content { display: none; max-width: 900px; margin: 0 auto; }
+        .page-content.active { display: block; animation: fadeIn 0.4s ease; }
+        @keyframes fadeIn { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: translateY(0); } }
+
+        .card { background: var(--card); padding: 25px; border-radius: 12px; border: 1px solid var(--border); margin-bottom: 20px; }
+        .input-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 15px; }
+        
+        label { display: block; color: var(--gold); font-size: 0.65rem; text-transform: uppercase; font-weight: 700; margin-top: 12px; letter-spacing: 1px; }
+        input, textarea, select { width: 100%; padding: 10px; background: #0d1117; border: 1px solid var(--border); color: white; border-radius: 6px; margin-top: 5px; box-sizing: border-box; font-family: inherit; font-size: 0.85rem; }
+        
+        .btn-gold { background: var(--gold); color: #000; border: none; padding: 16px; border-radius: 6px; cursor: pointer; font-weight: 800; text-transform: uppercase; width: 100%; margin-top: 20px; }
+
+        /* LEGAL DOCUMENT STYLING */
+        #legal-wrapper { background: #333; padding: 40px 0; display: flex; flex-direction: column; align-items: center; gap: 30px; }
+        .legal-page { 
+            font-family: 'Times New Roman', serif; 
+            background: white; 
+            width: 8.5in; 
+            min-height: 13in; 
+            padding: 1in 1.25in; 
+            color: black; 
+            text-align: justify; 
+            line-height: 1.5; 
+            font-size: 11pt; 
+            box-shadow: 0 0 20px rgba(0,0,0,0.5); 
+            outline: none;
+        }
+        .legal-page h3 { text-align: center; text-transform: uppercase; margin-bottom: 20px; }
+        .centered { text-align: center; }
+        .signature-line { margin-top: 40px; text-align: right; }
+        table { width: 100%; border-collapse: collapse; margin: 15px 0; }
+        table, th, td { border: 1px solid black; padding: 5px; font-size: 10pt; }
+    </style>
+</head>
+<body>
+
+<nav>
+    <h1>STLAF</h1>
+    <button onclick="showPage('p1', event)" class="active">1. SMART SCAN</button>
+    <button onclick="showPage('p2', event)">2. AOI WIZARD</button>
+    <button onclick="showPage('p3', event)">3. SEC-CERT WIZARD</button>
+    <button onclick="showPage('p4', event)">4. EXPORT PACKAGE</button>
+</nav>
+
+<div class="main-view">
+    <div id="p1" class="page-content active">
+        <h2 style="color:var(--gold);">Step 1: Automatic Extraction</h2>
+        <div class="card">
+            <label>📂 Upload Corporate AOI (PDF)</label>
+            <input type="file" id="filePicker" accept=".pdf" onchange="handleDeepScan(event)">
+            <p id="scan-status" style="font-size: 0.75rem; color: var(--accent); margin-top: 5px;"></p>
+            
+            <div class="input-grid">
+                <div><label>Corp. Name</label><input type="text" id="d-name"></div>
+                <div><label>Principal Address</label><input type="text" id="d-address"></div>
+            </div>
+            
+            <div class="input-grid">
+                <div><label>Authorized Capital (ACS)</label><input type="text" id="d-acs"></div>
+                <div><label>Subscribed Capital</label><input type="text" id="d-subscribed"></div>
+            </div>
+
+            <div class="input-grid">
+                <div><label>Paid-up Capital</label><input type="text" id="d-paid"></div>
+                <div><label>Corporate Secretary (Found)</label><input type="text" id="d-sec"></div>
+            </div>
+
+            <label>Board of Directors (Detected)</label>
+            <textarea id="d-directors" rows="3" placeholder="Director list will appear here..."></textarea>
+            
+            <button class="btn-gold" onclick="showPage('p2')">Verify & Move to Wizard</button>
+        </div>
+    </div>
+
+    <div id="p2" class="page-content">
+        <h2 style="color:var(--gold);">Step 2: Amendment Questionnaire</h2>
+        <div class="card">
+            <label>Primary Purpose (Amended/New)</label>
+            <textarea id="q-purpose" rows="6"></textarea>
+            
+            <div class="input-grid">
+                <div><label>Number of Directors</label><input type="text" id="q-dir-count" value="5"></div>
+                <div><label>Par Value (₱)</label><input type="text" id="q-par" value="1.00"></div>
+            </div>
+            
+            <button class="btn-gold" onclick="showPage('p3')">Next: Secretary's Certificate</button>
+        </div>
+    </div>
+
+    <div id="p3" class="page-content">
+        <h2 style="color:var(--gold);">Step 3: Certification Details</h2>
+        <div class="card">
+            <div class="input-grid">
+                <div><label>Sec. Office Address</label><input type="text" id="s-office-addr"></div>
+                <div><label>Meeting Date</label><input type="date" id="s-date"></div>
+            </div>
+            <label>Notary Details (Place)</label>
+            <input type="text" id="s-notary-place" value="Quezon City">
+            
+            <button class="btn-gold" onclick="generateDocuments()">Build Legal Drafts</button>
+        </div>
+    </div>
+
+    <div id="p4" class="page-content">
+        <div style="text-align:center; margin-bottom: 20px;">
+            <button class="btn-gold" style="width:auto; padding: 12px 40px; background:var(--accent); color:white;" onclick="exportFinal()">Export Legal PDF</button>
+        </div>
+        <div id="legal-wrapper">
+            <div id="aoi-preview" class="legal-page" contenteditable="true"></div>
+            <div id="cert-preview" class="legal-page" contenteditable="true"></div>
+        </div>
+    </div>
+</div>
+
+<script>
+    function showPage(id, e) {
+        document.querySelectorAll('.page-content').forEach(p => p.classList.remove('active'));
+        document.getElementById(id).classList.add('active');
+        if(e) {
+            document.querySelectorAll('nav button').forEach(b => b.classList.remove('active'));
+            e.currentTarget.classList.add('active');
+        }
+    }
+
+    // --- DEEP SCAN ENGINE ---
+    async function handleDeepScan(event) {
+        const file = event.target.files[0];
+        const status = document.getElementById('scan-status');
+        if (!file) return;
+
+        status.innerText = "🔍 Deep Scanning SEC-ESPARC Data...";
+        pdfjsLib.GlobalWorkerOptions.workerSrc = 'https://cdnjs.cloudflare.com/ajax/libs/pdf.js/2.16.105/pdf.worker.min.js';
+
+        const reader = new FileReader();
+        reader.onload = async function() {
+            const typedarray = new Uint8Array(this.result);
+            const pdf = await pdfjsLib.getDocument(typedarray).promise;
+            let fullText = "";
+
+            for (let i = 1; i <= pdf.numPages; i++) {
+                const page = await pdf.getPage(i);
+                const content = await page.getTextContent();
+                fullText += content.items.map(s => s.str).join("  ") + "\n";
+            }
+
+            // 1. Name & Address
+            const nameMatch = fullText.match(/Incorporation\s+of\s+(.*?)\s+KNOW/i);
+            if(nameMatch) document.getElementById('d-name').value = nameMatch[1].trim();
+            
+            const addrMatch = fullText.match(/Third:.*?at\s+(.*?)\s+Fourth:/is);
+            if(addrMatch) document.getElementById('d-address').value = addrMatch[1].trim();
+
+            // 2. Capitalization (Seventh Article)
+            const acsMatch = fullText.match(/Seventh:.*?is\s+(.*?)\s+\(/is);
+            if(acsMatch) document.getElementById('d-acs').value = acsMatch[1].trim();
+
+            // 3. Subscribed & Paid-up (Table Extraction)
+            const totals = fullText.match(/Total\s+([\d,.]+)\s+([\d,.]+)/i);
+            if(totals) {
+                document.getElementById('d-subscribed').value = totals[1];
+                document.getElementById('d-paid').value = totals[2];
+            }
+
+            // 4. Directors & Officers
+            const dirMatch = fullText.match(/Sixth:(.*?)\s+Seventh:/is);
+            if(dirMatch) document.getElementById('d-directors').value = dirMatch[1].replace(/\s\s+/g, ', ').trim();
+
+            const secMatch = fullText.match(/([A-Z\s]+)\s+Treasurer/i);
+            if(secMatch) document.getElementById('d-sec').value = secMatch[1].trim();
+
+            status.innerText = "✅ Extraction Complete. Verify the data below.";
+        };
+        reader.readAsArrayBuffer(file);
+    }
+
+    function generateDocuments() {
+        const data = {
+            name: document.getElementById('d-name').value,
+            address: document.getElementById('d-address').value,
+            acs: document.getElementById('d-acs').value,
+            subscribed: document.getElementById('d-subscribed').value,
+            paid: document.getElementById('d-paid').value,
+            purpose: document.getElementById('q-purpose').value,
+            dirCount: document.getElementById('q-dir-count').value,
+            par: document.getElementById('q-par').value,
+            sec: document.getElementById('d-sec').value,
+            secAddr: document.getElementById('s-office-addr').value,
+            meetDate: document.getElementById('s-date').value,
+            notary: document.getElementById('s-notary-place').value
+        };
+
+        // RENDER AOI
+        document.getElementById('aoi-preview').innerHTML = `
+            <h3>AMENDED ARTICLES OF INCORPORATION<br>OF<br>${data.name.toUpperCase()}</h3>
+            <p><b>KNOW ALL MEN BY THESE PRESENTS:</b></p>
+            <p>The undersigned incorporators... have this day voluntarily agreed to form a stock corporation under the laws of the Republic of the Philippines.</p>
+            <p><b>THAT WE HEREBY CERTIFY:</b></p>
+            <p><b>FIRST:</b> That the name of said corporation shall be ${data.name.toUpperCase()}.</p>
+            <p><b>SECOND:</b> That the primary purpose for which such corporation is formed is: ${data.purpose}</p>
+            <p><b>THIRD:</b> That the principal office of the corporation is located at ${data.address}.</p>
+            <p><b>SIXTH:</b> That the number of directors of said corporation shall be ${data.dirCount}.</p>
+            <p><b>SEVENTH:</b> That the authorized capital stock of the corporation is ${data.acs} Pesos, Philippine Currency, divided into shares with a par value of ${data.par} per share.</p>
+        `;
+
+        // RENDER SEC CERT
+        document.getElementById('cert-preview').innerHTML = `
+            <div class="centered">REPUBLIC OF THE PHILIPPINES)<br>${data.notary.toUpperCase()} ) S.S.</div>
+            <h3>SECRETARY’S CERTIFICATE</h3>
+            <p>I, <b>${data.sec}</b>, of legal age, Filipino citizen, with office address at ${data.secAddr}; under oath, do hereby depose and state:</p>
+            <p>1. That I am the duly elected Corporate Secretary of <b>${data.name}</b>.</p>
+            <p>3. That during the Special Meeting held on ${data.meetDate}, the following was unanimously approved:</p>
+            <p style="padding-left:30px;"><i>"RESOLVED, that the Corporation authorizes SADSAD TAMESIS LEGAL AND ACCOUNTANCY FIRM and its representatives... to act on behalf of the Corporation in processing all registrations."</i></p>
+            <div class="signature-line">
+                __________________________<br><b>${data.sec}</b><br>Corporate Secretary
+            </div>
+        `;
+        showPage('p4');
+    }
+
+    function exportFinal() {
+        const element = document.getElementById('legal-wrapper');
+        html2pdf().from(element).set({
+            margin: 0,
+            filename: 'STLAF_Amendment_Package.pdf',
+            jsPDF: { unit: 'in', format: 'legal', orientation: 'portrait' }
+        }).save();
+    }
+</script>
+</body>
+</html>
